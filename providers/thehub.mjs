@@ -135,7 +135,7 @@ export function normalizeHubJob(j, fallbackCompany) {
  * @param {string | undefined} fallbackCompany
  * @param {Map<string, {title: string, url: string, company: string, location: string, externalId?: string}>} byUrl
  * @param {{ fetchJson: (url: string, opts?: object) => Promise<any> }} ctx
- * @param {{ succeededOnce: boolean }} state
+ * @param {{ succeededOnce: boolean, capped: boolean }} state
  * @returns {Promise<boolean>}
  */
 async function fetchScope(query, maxPages, fallbackCompany, byUrl, ctx, state) {
@@ -164,6 +164,7 @@ async function fetchScope(query, maxPages, fallbackCompany, byUrl, ctx, state) {
     // Stop at the last page: a short page, or page >= the reported total pages.
     if (jobs.docs.length < PER_PAGE) break;
     if (Number.isInteger(jobs.pages) && page >= jobs.pages) break;
+    if (page === maxPages) state.capped = true;
   }
   return true;
 }
@@ -177,7 +178,7 @@ export default {
     const { countryCode, includeRemote } = parseThehubConfig(entry);
     const fallbackCompany = entry?.name;
     const byUrl = new Map();
-    const state = { succeededOnce: false };
+    const state = { succeededOnce: false, capped: false };
 
     const regionOk = await fetchScope(`countryCode=${encodeURIComponent(countryCode)}`, maxPages, fallbackCompany, byUrl, ctx, state);
     const remoteOk = regionOk && includeRemote
@@ -189,6 +190,7 @@ export default {
     // region pass did) left part of the board unread. The result says so, so
     // scan.mjs logs it partial instead of reachable (lib/board-truncation.mjs).
     if (!regionOk || !remoteOk) markTruncated(jobs, 'fetch-error', { fetched: jobs.length });
+    else if (state.capped) markTruncated(jobs, 'page-cap', { fetched: jobs.length });
     return jobs;
   },
 };

@@ -196,6 +196,15 @@ try {
     { name: 'The Hub' },
     { fetchJson: async (url) => { defReq.push(Number(new URL(url).searchParams.get('page'))); return fullDeepPage(defReq.length); } },
   );
+  const defJobs = await thehub.fetch(
+    { name: 'The Hub' },
+    { fetchJson: async (url) => fullDeepPage(Number(new URL(url).searchParams.get('page'))) },
+  );
+  if (defJobs.truncated?.reason === 'page-cap' && defJobs.truncated.fetched === 45) {
+    pass('thehub.fetch() marks the board partial when max_pages stops the walk on a full page');
+  } else {
+    fail(`thehub.fetch() page-cap stop: truncated = ${JSON.stringify(defJobs.truncated)}`);
+  }
   if (defReq.length === 3 && defReq[0] === 1 && defReq[2] === 3) {
     pass('thehub.fetch() defaults to 3 pages when max_pages is not set');
   } else {
