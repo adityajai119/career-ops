@@ -220,6 +220,16 @@ try {
     fail(`fetch() sleep calls ${JSON.stringify(sleepCalls)}`);
   }
 
+  const capped = await internshala.fetch({ max_pages: 2 }, {
+    fetchText: async () => JSON.stringify({ internship_list_html: cardHtml }),
+    sleep: async () => {},
+  });
+  if (capped.truncated?.reason === 'page-cap' && capped.truncated?.fetched === 2) {
+    pass('fetch() marks the result truncated when an entry max_pages stops a board that has more pages');
+  } else {
+    fail(`fetch() with max_pages: 2 and more pages left returned truncated=${JSON.stringify(capped.truncated)}`);
+  }
+
   // fetch() — malformed envelope must reject, not silently return zero jobs.
   let rejected = false;
   try {

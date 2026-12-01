@@ -318,7 +318,7 @@ export default {
 
     // Truncation is only real when the page ceiling stopped us with more board
     // available; a scan that reached the empty tail is complete.
-    if (!stoppedAtEmpty && pages === entryMax && pages >= MAX_PAGES_CAP) {
+    if (!stoppedAtEmpty && pages === entryMax) {
       console.warn(
         `⚠️  internshala: ${entry?.name ?? ''} truncated at max_pages=${pages} (${jobs.length} jobs) — raise max_pages or narrow with searchKeywords/searchLocation`,
       );
