@@ -3,6 +3,7 @@
 
 import { htmlToText } from './_html-to-text.mjs';
 import { coerceId } from './_ids.mjs';
+import { markTruncated } from '../lib/board-truncation.mjs';
 
 // Arbeitnow provider — board-wide aggregator feed (EU/DACH-heavy, but
 // international): https://www.arbeitnow.com/api/job-board-api
@@ -140,6 +141,7 @@ export default {
         if (normalized) out.push(normalized);
       }
       if (json.data.length < PER_PAGE) break; // short page → last page reached
+      if (page === maxPages) markTruncated(out, 'page-cap', { fetched: out.length });
     }
     return out;
   },

@@ -143,7 +143,7 @@ try {
 
   // max_pages cap: only the first page is requested even though it is full.
   const capRequested = [];
-  await arbeitnow.fetch(
+  const capJobs = await arbeitnow.fetch(
     { name: 'Arbeitnow', max_pages: 1 },
     { fetchJson: async (url, opts) => { capRequested.push(url); return { data: Array.from({ length: 100 }, (_, i) => mk(i)) }; } },
   );
@@ -151,6 +151,11 @@ try {
     pass('arbeitnow.fetch() honors max_pages (stops at the cap even on a full page)');
   } else {
     fail(`arbeitnow.fetch() max_pages:1 requested ${JSON.stringify(capRequested)}`);
+  }
+  if (capJobs.truncated?.reason === 'page-cap' && capJobs.truncated.fetched === 100) {
+    pass('arbeitnow.fetch() marks the board partial when max_pages stops the walk on a full page');
+  } else {
+    fail(`arbeitnow.fetch() page-cap stop: truncated = ${JSON.stringify(capJobs.truncated)}`);
   }
 
   // unexpected API response → throws.
