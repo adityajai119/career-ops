@@ -1,0 +1,39 @@
+name: pally-patch2
+on: push
+permissions:
+  contents: write
+jobs:
+  clean:
+    if: ${{ !contains(github.event.head_commit.message, 'drop duplicate import') && !contains(github.event.head_commit.message, 'chore: drop temp') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/jd-parse-jobposting-types
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: clean duplicate import
+        run: |
+          cat > /tmp/clean.cjs <<'EOF'
+          const fs = require('node:fs');
+          let s = fs.readFileSync('lib/jd-parse.mjs', 'utf8');
+          const dup = "import { isJobPosting } from '../providers/_json-ld.mjs';\nimport { isJobPosting } from '../providers/_json-ld.mjs';";
+          const one = "import { isJobPosting } from '../providers/_json-ld.mjs';";
+          if (!s.includes(dup)) {
+            console.log('no duplicate import found; count:', (s.match(/isJobPosting } from/g) || []).length);
+            process.exit(0);
+          }
+          s = s.replace(dup, one);
+          fs.writeFileSync('lib/jd-parse.mjs', s);
+          EOF
+          node /tmp/clean.cjs
+          if git diff --quiet; then echo 'nothing to commit'; exit 0; fi
+      - name: commit fix
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.email "tummalamohanaditya119@gmail.com"
+          git config user.name "T Mohan Aditya"
+          git add lib/jd-parse.mjs
+          git commit -m "fix(jd-parse): drop duplicate isJobPosting import"
+          git push origin HEAD:refs/heads/fix/jd-parse-jobposting-types
