@@ -1,0 +1,40 @@
+name: pally-patch
+on: push
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: ${{ !contains(github.event.head_commit.message, 'fix(jd-parse)') && !contains(github.event.head_commit.message, 'remove temp verify') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/jd-parse-jobposting-types
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: apply patch
+        run: |
+          cat > /tmp/patch.cjs <<'EOF'
+          const fs = require('node:fs');
+          let s = fs.readFileSync('lib/jd-parse.mjs', 'utf8');
+          const before = s;
+          s = s.replace(
+            "import { decodeEntities } from '../providers/_html-entities.mjs';",
+            "import { decodeEntities } from '../providers/_html-entities.mjs';\nimport { isJobPosting } from '../providers/_json-ld.mjs';"
+          );
+          s = s.replace(
+            "      const type = node['@type'];\n      const isJobPosting = Array.isArray(type)\n        ? type.includes('JobPosting')\n        : type === 'JobPosting';\n      if (!isJobPosting || !node.description) continue;",
+            "      if (!isJobPosting(node) || !node.description) continue;"
+          );
+          if (s === before) { console.error('no change applied'); process.exit(1); }
+          fs.writeFileSync('lib/jd-parse.mjs', s);
+          EOF
+          node /tmp/patch.cjs
+      - name: commit fix
+        run: |
+          git config user.email "tummalamohanaditya119@gmail.com"
+          git config user.name "T Mohan Aditya"
+          git add lib/jd-parse.mjs
+          git commit -m "fix(jd-parse): read schema.org IRI and CURIE JobPosting @type forms"
+          git push origin HEAD:refs/heads/fix/jd-parse-jobposting-types
